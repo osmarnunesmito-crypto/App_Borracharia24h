@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Borracharia 24h - Gestão Financeira Precisa</title>
+    <style>
+        :root {
+            --primary-brown: #4e342e;
+            --secondary-brown: #3e2723;
+            --accent-white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--primary-brown);
+            color: var(--accent-white);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: var(--secondary-brown);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        h1, h2 { text-align: center; border-bottom: 2px solid #5d4037; padding-bottom: 10px; }
+        .header-icon { font-size: 50px; display: block; text-align: center; margin-bottom: 10px; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        input, select, button {
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+        }
+
+        input, select { background: #5d4037; color: white; border: 1px solid #795548; }
+
+        button {
+            background-color: #8d6e63;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { background-color: #a1887f; }
+
+        .dashboard {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .kpi-card {
+            background: #5d4037;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .kpi-value { font-size: 18px; font-weight: bold; color: #ffccbc; }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th, td { padding: 12px; border-bottom: 1px solid #795548; text-align: left; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-icon">🛞</div>
+    <h1>BORRACHARIA 24H</h1>
+    <p style="text-align: center;">Operação 24h - Segunda a Segunda</p>
+
+    <div id="cadastroVenda">
+        <h2>Registro de Venda / Serviço</h2>
+        <div class="form-grid">
+            <input type="text" id="cliente" placeholder="Nome do Cliente">
+            <input type="date" id="data">
+            <input type="text" id="placa" placeholder="Placa do Carro">
+            
+            <select id="executor">
+                <option value="">Selecione o Executor</option>
+                <option value="Pedro Henrique">Pedro Henrique</option>
+                <option value="Jonas Melo">Jonas Melo</option>
+                <option value="Robson Caldas">Robson Caldas</option>
+            </select>
+
+            <select id="itemSelecionado" onchange="atualizarPreco()">
+                <option value="">Selecione Produto/Serviço</option>
+            </select>
+
+            <input type="number" id="quantidade" placeholder="Qtd" value="1" oninput="calcularTotal()">
+            <input type="number" id="precoUnit" placeholder="Preço Unitário R$" step="0.01" oninput="calcularTotal()">
+            
+            <select id="pagamento">
+                <option value="PIX">PIX</option>
+                <option value="Cartão de Crédito">Cartão de Crédito</option>
+                <option value="Cartão de Débito">Cartão de Débito</option>
+                <option value="Dinheiro">Dinheiro</option>
+            </select>
+
+            <div style="grid-column: span 2; background: #3e2723; padding: 10px; border-radius: 8px;">
+                <strong>Valor Total: <span id="valorTotalDisplay">R$ 0,00</span></strong><br>
+                <small>Comissão (30%): <span id="comissaoDisplay">R$ 0,00</span></small>
+            </div>
+        </div>
+        <button onclick="salvarVenda()" style="width: 100%;">REGISTRAR NO SISTEMA</button>
+    </div>
+
+    <hr>
+
+    <h2>DASHBOARD FINANCEIRO</h2>
+    <div class="form-grid">
+        <select id="filtroExecutor" onchange="renderizarDashboard()">
+            <option value="Todos">Todos os Executores</option>
+            <option value="Pedro Henrique">Pedro Henrique</option>
+            <option value="Jonas Melo">Jonas Melo</option>
+            <option value="Robson Caldas">Robson Caldas</option>
+        </select>
+        <input type="month" id="filtroMes" onchange="renderizarDashboard()">
+    </div>
+
+    <div class="dashboard" id="dashStats">
+        <div class="kpi-card">Faturamento<br><span class="kpi-value" id="totalR">R$ 0,00</span></div>
+        <div class="kpi-card">Prod. Vendidos<br><span class="kpi-value" id="totalP">0</span></div>
+        <div class="kpi-card">Serv. Realizados<br><span class="kpi-value" id="totalS">0</span></div>
+        <div class="kpi-card">Comissões (30%)<br><span class="kpi-value" id="totalC">R$ 0,00</span></div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>Placa</th>
+                <th>Item</th>
+                <th>Valor Total</th>
+                <th>Comissão</th>
+            </tr>
+        </thead>
+        <tbody id="listaVendas"></tbody>
+    </table>
+</div>
+
+<script>
+    // Formatador de Moeda para Real Brasileiro (R$ 000,00)
+    const formatter = new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+        minimumFractionDigits: 2
+    });
+
+    // Itens baseados na sua fonte: Base_Dados_Borracharia.csv [1]
+    const catalogo = [
+        { tipo: "Produto", item: "Pneu Usado Passeio", preco: 35.00 },
+        { tipo: "Produto", item: "Pneu Usado Caminhão", preco: 100.00 },
+        { tipo: "Produto", item: "Câmara de Caminhão", preco: 80.00 },
+        { tipo: "Serviço", item: "Conserto de Pneu Vulcanizado", preco: 50.00 },
+        { tipo: "Serviço", item: "Troca de Pneus Caminhão", preco: 60.00 },
+        { tipo: "Serviço", item: "Conserto de Pneu com Plug", preco: 30.00 },
+        { tipo: "Serviço", item: "Rodízio de Carro Passeio", preco: 25.00 },
+        { tipo: "Outros", item: "Inserir Novo...", preco: 0 }
+    ];
+
+    let vendas = JSON.parse(localStorage.getItem('vendasBorracharia')) || [];
+
+    function inicializar() {
+        const select = document.getElementById('itemSelecionado');
+        catalogo.forEach(i => {
+            let opt = document.createElement('option');
+            opt.value = i.item;
+            opt.text = `${i.item} (${formatter.format(i.preco)})`;
+            select.add(opt);
+        });
+        document.getElementById('data').valueAsDate = new Date();
+        renderizarDashboard();
+    }
+
+    function atualizarPreco() {
+        const item = catalogo.find(i => i.item === document.getElementById('itemSelecionado').value);
+        if (item) {
+            document.getElementById('precoUnit').value = item.preco;
+            calcularTotal();
+        }
+    }
+
+    function calcularTotal() {
+        const qtd = parseFloat(document.getElementById('quantidade').value) || 0;
+        const preco = parseFloat(document.getElementById('precoUnit').value) || 0;
+        
+        // Correção do arredondamento para evitar "menos 1 centavo"
+        const total = Math.round(qtd * preco * 100) / 100;
+        const comissao = Math.round(total * 0.30 * 100) / 100;
+
+        document.getElementById('valorTotalDisplay').innerText = formatter.format(total);
+        document.getElementById('comissaoDisplay').innerText = formatter.format(comissao);
+        
+        return { total, comissao };
+    }
+
+    function salvarVenda() {
+        const res = calcularTotal();
+        const novaVenda = {
+            cliente: document.getElementById('cliente').value,
+            data: document.getElementById('data').value,
+            placa: document.getElementById('placa').value,
+            executor: document.getElementById('executor').value,
+            item: document.getElementById('itemSelecionado').value,
+            tipo: catalogo.find(i => i.item === document.getElementById('itemSelecionado').value)?.tipo || "Outros",
+            qtd: parseFloat(document.getElementById('quantidade').value),
+            total: res.total,
+            comissao: res.comissao
+        };
+
+        if(!novaVenda.executor || !novaVenda.item) return alert("Erro: Selecione o Executor e o Item!");
+
+        vendas.push(novaVenda);
+        localStorage.setItem('vendasBorracharia', JSON.stringify(vendas));
+        alert("Registro financeiro salvo!");
+        renderizarDashboard();
+    }
+
+    function renderizarDashboard() {
+        const filtroExec = document.getElementById('filtroExecutor').value;
+        const lista = document.getElementById('listaVendas');
+        lista.innerHTML = "";
+
+        let filtered = vendas.filter(v => filtroExec === "Todos" || v.executor === filtroExec);
+        let sumR = 0, sumP = 0, sumS = 0, sumC = 0;
+
+        filtered.reverse().forEach(v => {
+            sumR += v.total;
+            sumC += v.comissao;
+            if(v.tipo === "Produto") sumP += v.qtd;
+            else sumS += 1;
+
+            const dataBR = v.data.split('-').reverse().join('/');
+
+            lista.innerHTML += `
+                <tr>
+                    <td>${dataBR}</td>
+                    <td>${v.placa}</td>
+                    <td>${v.item}</td>
+                    <td>${formatter.format(v.total)}</td>
+                    <td>${formatter.format(v.comissao)}</td>
+                </tr>
+            `;
+        });
+
+        document.getElementById('totalR').innerText = formatter.format(sumR);
+        document.getElementById('totalC').innerText = formatter.format(sumC);
+        document.getElementById('totalP').innerText = sumP;
+        document.getElementById('totalS').innerText = sumS;
+    }
+
+    inicializar();
+</script>
+</body>
+</html>
